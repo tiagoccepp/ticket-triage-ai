@@ -31,7 +31,8 @@ TAXONOMY: list[Category] = [
         name="Billing & Payments",
         description="Invoices, charges, refunds, subscriptions, payment failures.",
         keywords=["invoice", "charge", "charged", "refund", "subscription", "payment",
-                  "billing", "receipt", "overcharged", "credit card", "renewal", "cancel subscription"],
+                  "billing", "receipt", "overcharged", "credit card", "renewal",
+                  "cancel subscription"],
         severity="medium",
         sla_hours=24,
         examples=[

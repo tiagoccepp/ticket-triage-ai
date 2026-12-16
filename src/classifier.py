@@ -21,8 +21,8 @@ import re
 import time
 import urllib.request
 from collections import Counter
-from urllib.error import URLError
 from typing import Any, Protocol
+from urllib.error import URLError
 
 from pydantic import BaseModel, Field
 
@@ -298,6 +298,9 @@ class OpenAICompatibleBackend:
         primary = self.settings.llm_model
         label, conf, runner, reason, used = ABSTAIN_LABEL, 0.0, None, "", primary
         last: Exception | None = None
+        url = f"{self.settings.llm_base_url}/chat/completions"
+        if not url.startswith(("https://", "http://")):
+            raise ValueError(f"Unsupported llm_base_url scheme: {url}")
         for m in rotation_list(primary, self.settings.llm_fallback_models):
             body = json.dumps({
                 "model": m,
@@ -306,8 +309,8 @@ class OpenAICompatibleBackend:
                 "max_tokens": 200,
                 "response_format": {"type": "json_object"},
             }).encode()
-            req = urllib.request.Request(
-                f"{self.settings.llm_base_url}/chat/completions",
+            req = urllib.request.Request(  # noqa: S310
+                url,
                 data=body,
                 headers={
                     "Content-Type": "application/json",
@@ -318,7 +321,7 @@ class OpenAICompatibleBackend:
                 method="POST",
             )
             try:
-                with urllib.request.urlopen(req, timeout=30) as resp:
+                with urllib.request.urlopen(req, timeout=30) as resp:  # noqa: S310
                     payload = json.loads(resp.read().decode())
                 content = payload["choices"][0]["message"]["content"]
                 data = json.loads(content)
@@ -457,7 +460,7 @@ class TriagePipeline:
         self._store = store  # lazy to keep imports light
 
     @property
-    def store(self):  # type: ignore[no-untyped-def]
+    def store(self) -> Any:
         if self._store is None:
             from src.db import TicketStore
             self._store = TicketStore(self.settings)
@@ -496,7 +499,11 @@ class TriagePipeline:
         dup_id, dup_score = self.duplicates.duplicate_of(text)
 
         # 6. Severity annotation
-        sev = severity_of(decision.final_label) if decision.final_label != ABSTAIN_LABEL else "medium"
+        sev = (
+            severity_of(decision.final_label)
+            if decision.final_label != ABSTAIN_LABEL
+            else "medium"
+        )
 
         latency = (time.perf_counter() - start) * 1000
         outcome = TriageOutcome(

@@ -1,7 +1,6 @@
 """Free-model rotation: fallbacks on removed/rate-limited models, abstain if all fail."""
 from __future__ import annotations
 
-import io
 import json
 import os
 import sys
@@ -11,13 +10,13 @@ from urllib.error import HTTPError
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
 
-from src.classifier import FREE_POOL, OpenAICompatibleBackend, rotation_list  # noqa: E402
-from src.config import Settings  # noqa: E402
+from src.classifier import FREE_POOL, OpenAICompatibleBackend, rotation_list
+from src.config import Settings
 
 
 def _settings(**kw) -> Settings:
-    base = dict(llm_provider="openai", llm_api_key="dummy",
-                llm_base_url="http://x", llm_model="gone")
+    base = {"llm_provider": "openai", "llm_api_key": "dummy",
+                "llm_base_url": "http://x", "llm_model": "gone"}
     base.update(kw)
     return Settings(**base)
 
@@ -26,10 +25,10 @@ class _Resp:
     def __init__(self, payload: dict) -> None:
         self._raw = json.dumps(payload).encode()
 
-    def __enter__(self):  # noqa: ANN204
+    def __enter__(self):
         return self
 
-    def __exit__(self, *a):  # noqa: ANN001
+    def __exit__(self, *a):
         return False
 
     def read(self) -> bytes:
@@ -51,7 +50,7 @@ def test_rotation_list() -> None:
 def test_classify_falls_back_on_404(monkeypatch) -> None:
     calls: list = []
 
-    def fake_urlopen(req, timeout=None):  # noqa: ANN001, ANN202
+    def fake_urlopen(req, timeout=None):
         model = json.loads(req.data.decode())["model"]
         calls.append(model)
         if model == "gone":
@@ -70,7 +69,7 @@ def test_classify_falls_back_on_404(monkeypatch) -> None:
 def test_classify_retries_400_model_gone_not_param_error(monkeypatch) -> None:
     calls: list = []
 
-    def fake_urlopen(req, timeout=None):  # noqa: ANN001, ANN202
+    def fake_urlopen(req, timeout=None):
         model = json.loads(req.data.decode())["model"]
         calls.append(model)
         if model == "gone":
@@ -85,7 +84,7 @@ def test_classify_retries_400_model_gone_not_param_error(monkeypatch) -> None:
 
     calls2: list = []
 
-    def fake_urlopen2(req, timeout=None):  # noqa: ANN001, ANN202
+    def fake_urlopen2(req, timeout=None):
         calls2.append(1)
         raise HTTPError(req.full_url, 400, "invalid temperature", {}, None)
 
@@ -99,7 +98,7 @@ def test_classify_retries_400_model_gone_not_param_error(monkeypatch) -> None:
 def test_classify_no_retry_on_401(monkeypatch) -> None:
     calls: list = []
 
-    def fake_urlopen(req, timeout=None):  # noqa: ANN001, ANN202
+    def fake_urlopen(req, timeout=None):
         calls.append(1)
         raise HTTPError(req.full_url, 401, "bad key", {}, None)
 
@@ -111,7 +110,7 @@ def test_classify_no_retry_on_401(monkeypatch) -> None:
 
 
 def test_classify_abstains_when_all_fail(monkeypatch) -> None:
-    def fake_urlopen(req, timeout=None):  # noqa: ANN001, ANN202
+    def fake_urlopen(req, timeout=None):
         raise HTTPError(req.full_url, 429, "slow down", {}, None)
 
     monkeypatch.setattr(urllib.request, "urlopen", fake_urlopen)

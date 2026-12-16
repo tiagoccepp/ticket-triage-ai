@@ -1,7 +1,6 @@
 """Taxonomy-as-data tests (offline)."""
 
 from src.taxonomy import (
-    TAXONOMY,
     get_category,
     is_valid_label,
     list_ids,

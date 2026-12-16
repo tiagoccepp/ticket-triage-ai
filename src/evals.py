@@ -31,7 +31,7 @@ def confusion_matrix(
     gold: list[str], pred: list[str], labels: list[str]
 ) -> dict[str, dict[str, int]]:
     matrix = {g: {p: 0 for p in labels} for g in labels}
-    for g, p in zip(gold, pred):
+    for g, p in zip(gold, pred, strict=False):
         if g in matrix and p in matrix[g]:
             matrix[g][p] += 1
     return matrix

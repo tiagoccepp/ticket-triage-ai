@@ -11,10 +11,9 @@ from __future__ import annotations
 import re
 import time
 
+from pydantic import BaseModel
+
 from src.taxonomy import TAXONOMY, Category
-
-
-from pydantic import BaseModel, Field
 
 
 class BaselineResult(BaseModel):

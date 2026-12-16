@@ -7,10 +7,10 @@ import sys
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
 
-from fastapi.testclient import TestClient  # noqa: E402
+from fastapi.testclient import TestClient
 
-from src import api  # noqa: E402
-from src.ratelimit import reset_for_tests  # noqa: E402
+from src import api
+from src.ratelimit import reset_for_tests
 
 TICKET = {
     "title": "Double charge on invoice",

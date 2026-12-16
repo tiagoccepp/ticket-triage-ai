@@ -1,6 +1,5 @@
 """API tests (offline, isolated temp SQLite)."""
 
-import os
 
 import pytest
 from fastapi.testclient import TestClient
@@ -14,7 +13,7 @@ def client(tmp_path, monkeypatch):
     from src.config import get_settings
 
     get_settings.cache_clear()
-    import src.api as api
+    from src import api
 
     api._pipeline = None
     api._store = None

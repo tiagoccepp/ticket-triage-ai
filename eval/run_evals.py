@@ -10,7 +10,6 @@ overall accuracy, and the confusion matrix.
 from __future__ import annotations
 
 import argparse
-import json
 import sys
 from pathlib import Path
 
@@ -20,7 +19,6 @@ from src.baseline import classify_baseline
 from src.classifier import (
     LexicalBackend,
     MockLLMBackend,
-    TriagePipeline,
     validity_gate,
 )
 from src.config import Settings
@@ -80,7 +78,7 @@ def main() -> None:
     print(f"latency p50/p95:    {summary['latency_ms']['p50']}/{summary['latency_ms']['p95']} ms")
     print("\nconfusion matrix (gold -> predicted):")
     labels = list_ids()
-    header = "gold\\pred".ljust(16) + "".join(l[:8].ljust(9) for l in labels)
+    header = "gold\\pred".ljust(16) + "".join(lbl[:8].ljust(9) for lbl in labels)
     print(header)
     for g in labels:
         row = summary["confusion_matrix"][g]

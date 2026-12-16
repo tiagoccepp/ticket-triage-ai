@@ -11,7 +11,7 @@ import json
 import sqlite3
 import time
 import uuid
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
@@ -19,7 +19,7 @@ from src.config import Settings, get_settings
 
 
 def _now_iso() -> str:
-    return datetime.now(timezone.utc).isoformat()
+    return datetime.now(UTC).isoformat()
 
 
 SCHEMA_SQLITE = """
@@ -84,9 +84,9 @@ class TicketStore:
         self.init_db()
 
     # -- connection helpers -------------------------------------------------
-    def _pg_conn(self):  # type: ignore[no-untyped-def]
+    def _pg_conn(self) -> Any:
         if self._pg is None:
-            import psycopg  # type: ignore
+            import psycopg
 
             self._pg = psycopg.connect(self.settings.database_url, autocommit=True)
         return self._pg
@@ -105,10 +105,12 @@ class TicketStore:
                 cur.execute(sql, params)
                 if fetch == "one":
                     row = cur.fetchone()
-                    return dict(zip([d[0] for d in cur.description], row)) if row else None
+                    if not row:
+                        return None
+                    return dict(zip([d[0] for d in cur.description], row, strict=True))
                 if fetch == "all":
                     cols = [d[0] for d in cur.description]
-                    return [dict(zip(cols, r)) for r in cur.fetchall()]
+                    return [dict(zip(cols, r, strict=True)) for r in cur.fetchall()]
             return None
         conn = self._sqlite_conn()
         try:
@@ -162,7 +164,8 @@ class TicketStore:
         )
         self.add_audit(ticket_id, "created", {"title": title, "status": status})
         row = self.get_ticket(ticket_id)
-        assert row is not None
+        if row is None:
+            raise RuntimeError(f"Inserted ticket {ticket_id} could not be reloaded")
         return row
 
     def get_ticket(self, ticket_id: str) -> dict[str, Any] | None:
@@ -172,15 +175,17 @@ class TicketStore:
 
     def update_ticket(self, ticket_id: str, **fields: Any) -> dict[str, Any] | None:
         allowed = {"label", "confidence", "runner_up", "status", "duplicate_of"}
-        sets = [f"{k} = ?" for k in fields if k in allowed]
-        params = [fields[k] for k in fields if k in allowed]
+        sets: list[str] = []
+        params: list[Any] = []
+        for col in sorted(allowed):
+            if col in fields:
+                sets.append(f"{col} = ?")
+                params.append(fields[col])
         if sets:
             sets.append("updated_at = ?")
             params.append(_now_iso())
-            self._execute(
-                f"UPDATE tickets SET {', '.join(sets)} WHERE id = ?",
-                (*params, ticket_id),
-            )
+            query = "UPDATE tickets SET " + ", ".join(sets) + " WHERE id = ?"  # noqa: S608
+            self._execute(query, (*params, ticket_id))
         return self.get_ticket(ticket_id)
 
     def list_review_queue(self, limit: int = 50) -> list[dict[str, Any]]:

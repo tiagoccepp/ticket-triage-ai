@@ -1,12 +1,12 @@
 """Classifier backend + policy tests (offline, keyless)."""
 
 from src.classifier import (
+    ClassificationResult,
     DuplicateIndex,
     LexicalBackend,
     MockLLMBackend,
-    ThresholdPolicy,
     TfidfVectorizer,
-    ClassificationResult,
+    ThresholdPolicy,
 )
 from src.taxonomy import is_valid_label
 
@@ -63,14 +63,16 @@ def test_duplicate_index_finds_near_dup():
 
 def test_duplicate_index_empty_returns_none():
     idx = DuplicateIndex()
-    dup_id, score = idx.duplicate_of("anything")
+    dup_id, _score = idx.duplicate_of("anything")
     assert dup_id is None
 
 
 def test_threshold_policy_actions():
     policy = ThresholdPolicy(auto_threshold=0.8, review_threshold=0.55)
     assert policy.action_for(ClassificationResult(label="billing", confidence=0.9)) == "auto_route"
-    assert policy.action_for(ClassificationResult(label="billing", confidence=0.6)) == "human_review"
+    assert (
+        policy.action_for(ClassificationResult(label="billing", confidence=0.6)) == "human_review"
+    )
     assert policy.action_for(ClassificationResult(label="billing", confidence=0.2)) == "abstain"
     assert policy.action_for(
         ClassificationResult(label="abstain", confidence=0.0, abstained=True)
